@@ -1,0 +1,6 @@
+com\rikkeipay\assistant\config\OpenTelemetryConfig.class
+com\rikkeipay\assistant\dto\TransferRequest.class
+com\rikkeipay\assistant\dto\TransferResponse.class
+com\rikkeipay\assistant\service\PaymentTransferService.class
+com\rikkeipay\assistant\controller\PaymentTransactionController.class
+com\rikkeipay\assistant\RikkeiPayAssistantApplication.class

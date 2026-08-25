@@ -1,0 +1,102 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: rikkeipay-assistant-service
+  main:
+    allow-bean-definition-overriding: true
+
+  # ==============================================================================
+  # Cấu hình Spring AI OpenAI Integration
+  # ==============================================================================
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:mock-key-rikkeipay-ai-assistant}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.3
+          max-tokens: 2048
+
+# ==============================================================================
+# Cấu hình Spring Boot Actuator & Metrics
+# ==============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,metrics,prometheus,env"
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+  # ==============================================================================
+  # Cấu hình Micrometer Tracing & OpenTelemetry OTLP Exporter tới Langfuse
+  # ==============================================================================
+  tracing:
+    sampling:
+      probability: 1.0 # 100% sampling rate cho toàn bộ giao dịch RikkeiPay
+    propagation:
+      type: "W3C" # W3C TraceContext (traceparent & tracestate)
+
+  otlp:
+    tracing:
+      # OTLP Ingestion Endpoint chuẩn của Langfuse Server
+      endpoint: ${LANGFUSE_OTEL_ENDPOINT:http://localhost:3000/api/public/otel/v1/traces}
+      transport: http # Giao thức HTTP REST / Protobuf
+      headers:
+        # Header Authorization: Basic <base64(publicKey:secretKey)>
+        # Base64("pk-lf-rikkeipay-master-001:sk-lf-rikkeipay-master-secret-999")
+        Authorization: "Basic cGstbGYtcmlra2VpcGF5LW1hc3Rlci0wMDE6c2stbGYtcmlra2VpcGF5LW1hc3Rlci1zZWNyZXQtOTk5"
+
+# ==============================================================================
+# Cấu hình Tùy Biến OpenTelemetry Batch Span Processor & Phòng Thủ Chống Nghẽn
+# ==============================================================================
+opentelemetry:
+  tracing:
+    exporter:
+      endpoint: ${LANGFUSE_OTEL_ENDPOINT:http://localhost:3000/api/public/otel/v1/traces}
+      authorization-header: "Basic cGstbGYtcmlra2VpcGF5LW1hc3Rlci0wMDE6c2stbGYtcmlra2VpcGF5LW1hc3Rlci1zZWNyZXQtOTk5"
+    batch-processor:
+      # Kích thước hàng đợi tối đa trong bộ nhớ RAM (Bounded ArrayBlockingQueue)
+      max-queue-size: 2048
+      # Khoảng trễ tối đa giữa các đợt flush batch span lên Langfuse Server
+      schedule-delay: 5000ms
+      # Số lượng Span tối đa được xuất trong 1 mẻ (batch) HTTP payload
+      max-export-batch-size: 512
+      # Thời gian chờ phản hồi tối đa của mạng trước khi hủy request xuất trace
+      export-timeout: 30000ms
+      # Cơ chế phòng thủ: Tự động Drop Spans khi hàng đợi RAM đạt giới hạn max-queue-size
+      drop-on-queue-full: true
+
+# ==============================================================================
+# Cấu hình Client SDK Langfuse (Direct SDK Configuration)
+# ==============================================================================
+langfuse:
+  url: ${LANGFUSE_HOST:http://localhost:3000}
+  public-key: ${LANGFUSE_PUBLIC_KEY:pk-lf-rikkeipay-master-001}
+  secret-key: ${LANGFUSE_SECRET_KEY:sk-lf-rikkeipay-master-secret-999}
+  enabled: true
+  flush-interval-seconds: 5
+  max-buffer-size: 2048
+
+# ==============================================================================
+# Logging Configuration
+# ==============================================================================
+logging:
+  level:
+    root: INFO
+    com.rikkeipay: DEBUG
+    io.opentelemetry: DEBUG
+    io.micrometer.tracing: DEBUG
+    org.springframework.ai: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"

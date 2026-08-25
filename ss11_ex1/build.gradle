@@ -1,0 +1,69 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.3.4'
+    id 'io.spring.dependency-management' version '1.1.6'
+}
+
+group = 'com.rikkeipay'
+version = '1.0.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { url 'https://repo.spring.io/milestone' }
+    maven { url 'https://repo.spring.io/snapshot' }
+}
+
+ext {
+    set('springAiVersion', "1.0.0-M3")
+    set('langfuseVersion', "0.0.6")
+    set('openTelemetryVersion', "1.39.0")
+}
+
+dependencies {
+    // 1. Spring Boot Web Starter
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // 2. Spring Boot Actuator for health check & metrics
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    // 3. Spring AI OpenAI Starter
+    implementation 'org.springframework.ai:spring-ai-openai-spring-boot-starter'
+
+    // 4. Micrometer Tracing Bridge with OpenTelemetry
+    implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+
+    // 5. OpenTelemetry OTLP Exporter (HTTP/gRPC to Langfuse OTLP endpoint)
+    implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
+    implementation 'io.opentelemetry:opentelemetry-sdk'
+    implementation 'io.opentelemetry:opentelemetry-sdk-trace'
+
+    // 6. Langfuse Java SDK Client
+    implementation "com.langfuse:langfuse-java:${langfuseVersion}"
+
+    // Jackson JSON Serializer & Java Time Support
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+
+    // Lombok (Optional boilerplate reduction)
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    // Testing
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
